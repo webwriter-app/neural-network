@@ -2,7 +2,9 @@
 import "mocha/mocha.js";
 import { assert } from "chai";
 import { getMochaConfig } from "@webwriter/build/test";
-import { block, deep, mountWidget, saved, unmount, until } from "./helpers";
+import { block, deep, drawn, mountMarkup, mountWidget, saved, select, unmount, until } from "./helpers";
+import { DataSetUtils } from "../src/components/data-sets/data-set-utils";
+import { DenseLayer } from "../src/components/network/dense-layer";
 
 mocha.setup(getMochaConfig());
 
@@ -42,10 +44,10 @@ for (const edit of [false, true]) {
         const widget = await mountWidget({ edit });
       widget.qAndA.push({ title: "Q?", description: "A." });
       widget.qAndA = [...widget.qAndA];
-      await until(() => saved(widget).qAndA.some((entry: any) => entry.title === "Q?"), "first entry");
+      await until(() => saved(widget).qAndA?.some((entry: any) => entry.title === "Q?"), "first entry");
       widget.qAndA.push({ title: "Q2?", description: "A2." });
       widget.qAndA = [...widget.qAndA];
-      await until(() => saved(widget).qAndA.some((entry: any) => entry.title === "Q2?"), "second entry");
+      await until(() => saved(widget).qAndA?.some((entry: any) => entry.title === "Q2?"), "second entry");
     });
 
     it("a remote change of the block updates the widget", async function () {
@@ -80,6 +82,83 @@ for (const edit of [false, true]) {
       widget.removeAttribute("lang");
       await until(() => widget.msg("Train") === "Train", "back to the source language");
       await until(() => deep(widget.shadowRoot, "training-train-card")?.shadowRoot?.textContent.includes("Train for"), "source language in the nested card");
+    });
+
+    // the built-in data sets have no rows in the source or in the block: the widget loads them
+    it("a data block that arrives while the rows load keeps its data set", async function () {
+      const load = DataSetUtils.loadData;
+      let release!: () => void;
+      const loading = new Promise<void>((resolve) => (release = resolve));
+      DataSetUtils.loadData = async (dataSet) => (await loading, load.call(DataSetUtils, dataSet));
+      try {
+        const widget = mountMarkup("<webwriter-neural-network></webwriter-neural-network>", { edit });
+        const pima = DataSetUtils.defaultAvailableDataSets[1];
+        widget.append(Object.assign(document.createElement("script"), { type: "application/json", slot: "data", textContent: JSON.stringify({ dataSet: pima }) }));
+        await until(() => widget.dataSet.name === pima.name, "the data set of the block");
+        release();
+        await until(() => widget.dataSet.data.length > 0, "the rows");
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        ok(widget.dataSet.name === pima.name && widget.dataSet.data.length === 768, `${widget.dataSet.name} with ${widget.dataSet.data.length} rows`);
+        ok(saved(widget).dataSet.data.length === 0, "the rows were written to the block");
+      } finally {
+        DataSetUtils.loadData = load;
+      }
+    });
+
+    it("a remote change keeps the rows of the active data set", async function () {
+      const widget = mountMarkup("<webwriter-neural-network></webwriter-neural-network>", { edit });
+      await until(() => widget.dataSet.data.length === 506, "the rows of the default data set");
+      ok(!block(widget), "loading the rows wrote a block");
+      widget.append(Object.assign(document.createElement("script"), { type: "application/json", slot: "data", textContent: JSON.stringify({ qAndA: [] }) }));
+      await until(() => widget.qAndA.length === 0, "the remote change");
+      await until(() => widget.dataSet.data.length === 506, "the rows after the remote change");
+    });
+
+    it("a selected built-in data set is saved without its rows", async function () {
+      const widget = mountMarkup("<webwriter-neural-network></webwriter-neural-network>", { edit });
+      await until(() => widget.dataSet.data.length === 506, "the rows of the default data set");
+      const pima = widget.availableDataSets.find((entry: any) => entry.name === "Pima Indians Diabetes");
+      widget.renderRoot.dispatchEvent(new CustomEvent("select-data-set", { detail: pima }));
+      await until(() => widget.dataSet.data.length === 768, "the rows of the selected data set");
+      await until(() => block(widget) && saved(widget).dataSet?.name === pima.name, "the block to hold the selection");
+      ok(saved(widget).dataSet.data.length === 0, "the rows were written to the block");
+    });
+
+    it("the snippet's built-in data set gets its rows, and both built-ins stay selectable", async function () {
+      const widget = await mountWidget({ edit });
+      ok(saved(widget).dataSet.data.length === 0 && !("availableDataSets" in saved(widget)), "the snippet holds rows or data sets");
+      await until(() => widget.dataSet.data.length === 768, "the rows of the snippet's data set");
+      ok(widget.dataSet.name === "Pima Indians Diabetes", `data set ${widget.dataSet.name}`);
+      ok(widget.availableDataSets.map((entry: any) => entry.name).join() === "Boston House Pricing,Pima Indians Diabetes", "the selectable data sets");
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      ok(saved(widget).dataSet.data.length === 0, "the rows were written to the block");
+    });
+
+    it("a new layer saves its activation without the graphic, which the panel still shows", async function () {
+      const widget = await mountWidget({ edit });
+      const before = widget.layerConfs.length;
+      DenseLayer.create({ pos: { x: 1000, y: 900 } });
+      await until(() => saved(widget).layerConfs.length === before + 1, "the block to hold the new layer");
+      const added = saved(widget).layerConfs.at(-1);
+      ok(added.activation.name === "ReLu" && !("img" in added.activation), `saved activation: ${Object.keys(added.activation)}`);
+      await until(() => drawn(widget).layers === before + 1, "the new layer to be drawn");
+      select(widget, `layer-${added.layerId}`);
+      await until(() => widget.selected.layer === `${added.layerId}`, "the selection");
+      widget.panel = "layer";
+      await until(() => deep(widget.shadowRoot, "layer-activation-card")?.shadowRoot?.querySelector("img")?.getAttribute("src")?.startsWith("data:image/svg+xml"), "the graphic in the panel");
+    });
+
+    it("the graphics that older versions saved with the layers are left out at the next change of the layers", async function () {
+      const widget = await mountWidget({ edit });
+      const data = saved(widget);
+      for (const conf of data.layerConfs) conf.activation.img = "data:image/svg+xml;base64,PHN2Zy8+";
+      block(widget).textContent = JSON.stringify(data);
+      await until(() => widget.layerConfs.every((conf: any) => conf.activation.img), "the widget to read the old block");
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      ok(saved(widget).layerConfs.every((conf: any) => conf.activation.img), "reading the old block rewrote it");
+      DenseLayer.create({ pos: { x: 1000, y: 900 } });
+      await until(() => saved(widget).layerConfs.length === data.layerConfs.length + 1, "the block to hold the new layer");
+      ok(!JSON.stringify(saved(widget).layerConfs).includes('"img"'), "a graphic is still saved");
     });
   });
 }

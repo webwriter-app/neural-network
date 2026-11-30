@@ -24,16 +24,15 @@ export class NeuronActivationCard extends LitElementWw {
   // RENDER  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
   render(): TemplateResult<1> {
     const translate = this.msg as (text: string) => string
-    const activation = NetworkUtils.getActivation(
-      this.neuron.layer.conf.activation.name,
-    )
+    const { name } = this.neuron.layer.conf.activation
+    const img = NetworkUtils.getActivationImage(name)
     return html`
       <c-card>
         <div slot="title">${this.msg('Activation function')}</div>
         <div slot="content">
           <p>${this.msg('Activation:')} ${translate(this.neuron.layer.conf.activation.name)}</p>
-          ${activation?.img
-            ? html`<img src=${activation.img} alt=${translate(activation.name)} />`
+          ${img
+            ? html`<img src=${img} alt=${translate(name)} />`
             : html``}
           <p>
             ${this.msg(

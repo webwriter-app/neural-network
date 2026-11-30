@@ -31,8 +31,8 @@ export class DataSetController implements ReactiveController {
 
   // METHODS - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
   // selects a new data set
-  selectDataSet(dataSet: DataSet) {
-    void this.host.useDataSet(dataSet)
+  selectDataSet(dataSet: DataSet | undefined) {
+    if (dataSet) void this.host.useDataSet(dataSet)
   }
 
   // adds a new data set to the list of available data sets if no data set with

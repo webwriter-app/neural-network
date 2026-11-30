@@ -124,8 +124,9 @@ export class NetworkController implements ReactiveController {
   // checks on keyboard event whether the keyboard shortcut for duplicating a
   // layer was pressed and then handles the duplication
   duplicateLayerListener(e: KeyboardEvent) {
-    // 'duplicate layer' event
+    // 'duplicate layer' event, only where layers may be added
     if (e.ctrlKey && e.code == 'KeyK') {
+      if (!(this.host.editable || this.host.settings.mayAddAndRemoveLayers)) return
       if (this.host.selected.layer && this.host.selectedEle) {
         ;(<CLayer>this.host.selectedEle).duplicate()
       }

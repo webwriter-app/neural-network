@@ -16,15 +16,21 @@ export const saved = (widget: Widget) => JSON.parse(block(widget).textContent!);
 
 let mount: HTMLElement | undefined;
 
-export const mountWidget = async ({ edit }: { edit: boolean }): Promise<Widget> => {
+// connects the widget of the markup at once, without waiting for anything
+export const mountMarkup = (markup: string, { edit }: { edit: boolean }): Widget => {
   unmount();
   document.designMode = edit ? "on" : "off";
   mount = document.createElement("div");
   mount.style.cssText = "width: 800px; height: 600px";
   document.body.append(mount);
-  mount.innerHTML = snippet;
+  mount.innerHTML = markup;
   const widget = mount.firstElementChild as Widget;
   if (edit) widget.setAttribute("contenteditable", "");
+  return widget;
+};
+
+export const mountWidget = async ({ edit }: { edit: boolean }): Promise<Widget> => {
+  const widget = mountMarkup(snippet, { edit });
   await until(() => widget.layerConfs?.length > 0 && widget.shadowRoot?.querySelector("canvas-area"), "the snippet's network");
   return widget;
 };
