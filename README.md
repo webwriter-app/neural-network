@@ -1,6 +1,6 @@
 <!-- webwriter:metadata:start -->
-# Neural Network (`@webwriter/neural-network@2.1.2`)
-[License: MIT](LICENSE) · Version 2.1.2 · `npm install @webwriter/neural-network`
+# Neural Network (`@webwriter/neural-network@2.2.0`)
+[License: MIT](LICENSE) · Version 2.2.0 · `npm install @webwriter/neural-network`
 
 Visualize feed-forward neural networks with custom datasets, training, and prediction.
 <!-- webwriter:metadata:end -->

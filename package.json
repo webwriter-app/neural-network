@@ -1,6 +1,6 @@
 {
   "name": "@webwriter/neural-network",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "description": "Visualize feed-forward neural networks with custom datasets, training, and prediction.",
   "repository": "https://github.com/webwriter-app/neural-network",
   "keywords": [
