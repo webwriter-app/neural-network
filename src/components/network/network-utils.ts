@@ -13,11 +13,16 @@ export class NetworkUtils {
     return this.activationOptions.find(a => a.name === name)
   }
 
+  // the graphic of an activation by its name; the activations leave it out,
+  // since the layer confs that the data block saves hold a copy of them
+  static getActivationImage(name: string): string | undefined {
+    return ({ [this.actNone.name]: IconActNone, ReLu: IconActReLu, Sigmoid: IconActSigmoid, Tanh: IconActTanh } as Record<string, string>)[name]
+  }
+
   static actNone: Activation = {
     name: msg('None'),
     tfName: null,
     description: msg('No additional function is applied.'),
-    img: IconActNone,
     range: '(-∞,∞)',
   }
   static actReLu: Activation = {
@@ -25,7 +30,6 @@ export class NetworkUtils {
     fullName: 'Rectified linear unit',
     tfName: 'relu',
     description: msg('Negative values are rounded up to zero.'),
-    img: IconActReLu,
     range: '[0,∞)',
   }
   static actSigmoid: Activation = {
@@ -34,7 +38,6 @@ export class NetworkUtils {
     description: msg(
       'Largely negative values are mapped to values close to zero while largely positive values will be mapped to values close to one (see the graphic).',
     ),
-    img: IconActSigmoid,
     range: '(0,1)',
   }
   static actTanh: Activation = {
@@ -44,7 +47,6 @@ export class NetworkUtils {
     description: msg(
       'Largely negative values are mapped to values close to minus one while largely positive values will be mapped to values close to one (see the graphic).',
     ),
-    img: IconActTanh,
     range: '(-1,1)',
   }
   static actSoftmax: Activation = {

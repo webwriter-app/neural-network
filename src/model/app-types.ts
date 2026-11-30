@@ -10,6 +10,10 @@ export interface Selected {
   edge?: string
 }
 
+// What learners may see and change when the widget is not editable. The
+// nested settings in the Settings panel only group their children there:
+// switching off mayEditLayers or mayEditHyperparameters switches off the
+// settings below it, and the widget checks only those child settings.
 export interface Settings {
   // start
   mayImport: boolean

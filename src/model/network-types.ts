@@ -65,11 +65,17 @@ export interface ModelConf {
   predictedValue: number | number[] | null // regression | classification
 }
 
+// The training options as the data block stores them, every value a string.
 export interface TrainOptions {
+  /** Learning rate of the Adam optimizer, such as "0.001"; the panel offers 0.0001, 0.001, 0.01, 0.1 and 1. */
   learningRate: string
+  /** Shown and editable (0 to 1), but training adds no dropout, so the value has no effect. */
   dropoutRate: string
+  /** Samples per batch, such as "16"; the panel offers the powers of two from 1 to 512. */
   batchSize: string
+  /** Kept but not used: the loss is mean squared error for regression and categorical cross-entropy for classification. */
   lossFunction: string
+  /** Kept but not used: training always uses Adam. */
   optimizer: string
 }
 

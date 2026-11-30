@@ -64,47 +64,26 @@ type ConfigurationData = {
 }
 
 /**
- * @summary Deep learning visualization for feed-forward networks with custom datasets, training and prediction.
+ * Feed-forward neural network that learners build, train in the browser on a numeric data set and
+ * predict with, for regression or classification. Use it to show how layers, neurons, activation
+ * functions and hyperparameters change what a network learns.
+ *
+ * All its content is the data block: the layers and their connections, the active and the selectable
+ * data sets, the training options, what learners may change, and the Help entries. Omitted keys take
+ * their defaults: without a block it shows the Boston House Pricing data set and an empty network that
+ * learners build from the Start panel. A trained model is not saved.
+ *
+ * @summary Feed-forward neural network to build, train on a data set and predict with, configured by a JSON data block.
  *
  * @tag webwriter-neural-network
  * @tagname webwriter-neural-network
  *
- * @attr {boolean} [editable=false] - Enables authoring/editing features in child components. Reflected to the "editable" attribute.
- * @attr {Settings} settings - Current application settings. Provide as a property for non-string values.
- * @attr {QAndAEntry[]} qAndA - Static help content.
- * @attr {CLayerConf[]} layerConfs - Network layer configurations.
- * @attr {CLayerConnectionConf[]} layerConnectionConfs - Layer connection configurations.
- * @attr {DataSet} dataSet - Active dataset.
- * @attr {DataSet[]} availableDataSets - List of available datasets.
- * @attr {TrainOptions} trainOptions - Training options.
+ * @data {schemas/configuration.schema.json} - The network, its data sets, the training options, what learners may change and the Help entries.
  *
- * @prop {SetupStatus} setupStatus - Setup state of the widget.
- * @prop {CCanvas} canvas - Canvas instance created by the canvas-area.
- * @prop {CNetwork} network - Network instance.
- * @prop {ModelConf} modelConf - Current model configuration.
- * @prop {Selected} selected - Current multi-selection state.
- * @prop {SelectedEle} selectedEle - Current single selected element.
- * @prop {string} panel - Name of the open right panel, if any.
+ * @fires focus - Plain `Event` dispatched on the widget when the network canvas is clicked.
  *
  * @part canvas - The drawing area with the network.
  * @part menu - The side menu with the panels.
- *
- * ## Files
- *
- * Import: a `.csv` file becomes a new data set that is selected (a header row names the columns,
- * the last column is the label; labels 0 to k-1 make a classification data set, others a regression
- * data set) and a `.json` config file replaces the network and data sets. Export: `text/csv` writes the
- * active data set (class descriptions are not part of CSV); `application/json` writes the config
- * and, once trained, the weights and biases of each layer under `weights`. The import of a `.json`
- * file reads the config only and ignores `weights`, so a trained model is not restored.
- *
- * ## Signals
- *
- * - `history`: table of the training history, columns `epoch`, `loss`, `val_loss`, `acc`, `val_acc`
- *   (only the logged ones), one row per epoch. Empty before training.
- * - `loss`: number, the training loss of the last epoch, or null before training.
- *
- * The widget has no effects: nothing from another widget fits a network.
  *
  * @cssproperty --ww-text-color - Text color of the widget and the network labels.
  * @cssproperty --ww-font-family - Font family of the widget.
@@ -134,6 +113,17 @@ export class WebwriterNeuralNetwork extends LitElementWw {
 
   static options = {
     editable: { type: Boolean, label: (widget: {msg: MsgFn}) => widget.msg("Allow editing") },
+  }
+
+  static signals = {
+    /**
+     * The training history: column `epoch`, then the metrics that training logs (`loss` and `val_loss`,
+     * for classification also `acc` and `val_acc`), one row per finished epoch. Empty before training and
+     * after a reload, since a trained model is not saved.
+     */
+    history: { shape: 'table', label: { _: 'Training history' } },
+    /** The training loss of the last finished epoch, or null before training. */
+    loss: { shape: 'number', label: { _: 'Loss' } },
   }
 
   /** Declares reactive properties and attribute reflection. */
@@ -181,7 +171,7 @@ export class WebwriterNeuralNetwork extends LitElementWw {
   #history = signal<Table>(historyTable([]))
   #historySource: unknown
 
-  /** Read-only signals for other widgets: the training history and its last loss. */
+  /** The published signals, as `static signals` describes them. */
   signals = {
     history: computed(() => this.#history.get()),
     loss: computed(() => {
@@ -222,7 +212,7 @@ export class WebwriterNeuralNetwork extends LitElementWw {
 
   // PROPERTIES - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-  /** Setup status of the widget. */
+  /** Runtime state: whether the canvas is ready and the widget is still loading. Not saved. */
   get setupStatus(): SetupStatus {
     return this.setupStatusProvider.value
   }
@@ -230,7 +220,11 @@ export class WebwriterNeuralNetwork extends LitElementWw {
     this.setupStatusProvider.setValue(value)
     this.requestUpdate("setupStatus")
   }
-  /** Whether editing is enabled. */
+  /**
+   * Author mode for everyone who sees the widget, readers included: shows the Settings tab and Q&A
+   * editing, and ignores `settings`. The snippets set it so that authors can configure the widget after
+   * inserting it; leave it out where `settings` should restrict learners.
+   */
   get editable(): boolean {
     return this.editableProvider.value
   }
@@ -239,7 +233,7 @@ export class WebwriterNeuralNetwork extends LitElementWw {
     this.requestUpdate("editable")
   }
 
-  /** Application settings. */
+  /** The `settings` key of the data block: what learners may see and change. Assign a new object to change it. */
   get settings(): Settings {
     return this.settingsProvider.value
   }
@@ -248,7 +242,7 @@ export class WebwriterNeuralNetwork extends LitElementWw {
     this.persistConfiguration("settings", value)
     this.requestUpdate("settings")
   }
-  /** Help/Q&A content. */
+  /** The `qAndA` key of the data block: the entries of the Help panel. */
   get qAndA(): QAndAEntry[] {
     return this.qAndAProvider.value
   }
@@ -257,7 +251,7 @@ export class WebwriterNeuralNetwork extends LitElementWw {
     this.persistConfiguration("qAndA", value)
     this.requestUpdate("qAndA")
   }
-  /** Canvas instance created by the canvas-area child component. */
+  /** Runtime state: the canvas that draws the network, once it is created. Not saved. */
   get canvas(): CCanvas | undefined {
     return this.canvasProvider.value
   }
@@ -266,7 +260,7 @@ export class WebwriterNeuralNetwork extends LitElementWw {
     this.requestUpdate("canvas")
   }
 
-  /** Network instance used for neural network structure visualization. */
+  /** Runtime state: the internal network element that holds the layers and built tensors. Not saved. */
   get network(): CNetwork | undefined {
     return this.networkProvider.value
   }
@@ -275,7 +269,7 @@ export class WebwriterNeuralNetwork extends LitElementWw {
     this.requestUpdate("network")
   }
 
-  /** Layer configuration list. */
+  /** The `layerConfs` key of the data block: the layers. */
   get layerConfs(): CLayerConf[] {
     return this.layerConfsProvider.value
   }
@@ -285,7 +279,7 @@ export class WebwriterNeuralNetwork extends LitElementWw {
     this.requestUpdate("layerConfs")
   }
 
-  /** Layer connection configuration list between layers. */
+  /** The `layerConnectionConfs` key of the data block: which layer feeds which. */
   get layerConnectionConfs(): CLayerConnectionConf[] {
     return this.layerConnectionConfsProvider.value
   }
@@ -295,7 +289,7 @@ export class WebwriterNeuralNetwork extends LitElementWw {
     this.requestUpdate("layerConnectionConfs")
   }
 
-  /** Active dataset. */
+  /** The `dataSet` key of the data block: the active data set. */
   get dataSet(): DataSet {
     return this.dataSetProvider.value
   }
@@ -305,7 +299,7 @@ export class WebwriterNeuralNetwork extends LitElementWw {
     this.requestUpdate("dataSet")
   }
 
-  /** Available datasets. */
+  /** The `availableDataSets` key of the data block: the data sets learners can choose from. */
   get availableDataSets(): DataSet[] {
     return this.availableDataSetsProvider.value
   }
@@ -315,7 +309,7 @@ export class WebwriterNeuralNetwork extends LitElementWw {
     this.requestUpdate("availableDataSets")
   }
 
-  /** Training options. */
+  /** The `trainOptions` key of the data block: the hyperparameters. */
   get trainOptions(): TrainOptions {
     return this.trainOptionsProvider.value
   }
@@ -325,7 +319,7 @@ export class WebwriterNeuralNetwork extends LitElementWw {
     this.requestUpdate("trainOptions")
   }
 
-  /** Model configuration. */
+  /** Runtime state: the built TensorFlow.js model, its training progress and history. Not saved; a reload starts untrained. */
   get modelConf(): ModelConf {
     return this.modelConfProvider.value
   }
@@ -340,7 +334,7 @@ export class WebwriterNeuralNetwork extends LitElementWw {
     this.requestUpdate("modelConf")
   }
 
-  /** Current selection state. */
+  /** Runtime state: the id of the selected layer, neuron or edge. Not saved. */
   get selected(): Selected {
     return this.selectedProvider.value
   }
@@ -349,7 +343,7 @@ export class WebwriterNeuralNetwork extends LitElementWw {
     this.requestUpdate("selected")
   }
 
-  /** Currently selected element. */
+  /** Runtime state: the selected layer, neuron or edge element. Not saved. */
   get selectedEle(): SelectedEle | undefined {
     return this.selectedEleProvider.value
   }
@@ -358,7 +352,7 @@ export class WebwriterNeuralNetwork extends LitElementWw {
     this.requestUpdate("selectedEle")
   }
 
-  /** Name of the panel currently shown on the right, or undefined if none is open. */
+  /** Runtime state: the name of the open side panel, such as `network` or `train`, or undefined. Not saved. */
   get panel(): string | undefined {
     return this.panelProvider.value
   }
@@ -451,7 +445,7 @@ export class WebwriterNeuralNetwork extends LitElementWw {
       }
     })
     this.resizeObserver.observe(this)
-    void this.useDataSet(this.dataSet)
+    void this.loadRows(this.dataSet)
   }
 
   /**
@@ -466,32 +460,46 @@ export class WebwriterNeuralNetwork extends LitElementWw {
 
   // FILES - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
+  /** Reads a CSV file (features, then the label column) as a new data set; resolves to a function that adds and selects it. */
   importCsv(file: File) { return this.configurationController.prepareCsvFile(file) }
+  /** Reads an exported `.json` configuration (`version: 1`; `weights` are ignored); resolves to a function that replaces the network and data sets. */
   importJson(file: File) { return this.configurationController.prepareConfigFile(file) }
+  /** Resolves to a CSV file of the active data set, with a header row and the label last. */
   exportCsv() { return this.configurationController.exportCsvFile() }
+  /** Resolves to a JSON file of the configuration (`version: 1`) and, once trained, the weights and biases under `weights`. */
   exportJson() { return this.configurationController.exportModelFile() }
 
   // ACTIONS - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
   private persistConfiguration<K extends keyof ConfigurationData>(key: K, value: ConfigurationData[K]) {
     if (this.restoringConfiguration || !this.isConnected) return
-    // the block keeps its own copy, because the widget changes its arrays in place
-    this.#data.set({[key]: JSON.parse(JSON.stringify(value))})
+    // the block keeps its own copy, because the widget changes its arrays in place.
+    // Layers of older versions hold the graphic of their activation as a data
+    // URL, which the cards look up by name: it is left out.
+    const omit = (name: string, part: unknown) => (key === 'layerConfs' && name === 'img' ? undefined : part)
+    this.#data.set({[key]: JSON.parse(JSON.stringify(value, omit))})
   }
 
   /**
-   * Makes a data set the active one after loading the rows of a built-in
-   * data set. The rows are not written to the data block.
+   * Makes a data set the active one, which saves it to the data block as
+   * it is, then loads the rows of a built-in data set that has none. The
+   * loaded rows stay in memory and are not written to the block.
    * @internal
    */
-  async useDataSet(dataSet: DataSet): Promise<void> {
+  useDataSet(dataSet: DataSet): Promise<void> {
+    this.dataSet = dataSet
+    return this.loadRows(dataSet)
+  }
+
+  // Loads the rows of a built-in data set that has none, in memory only. They
+  // are used only if the data set is still the active one when they arrive: a
+  // data set selected or restored from the block meanwhile wins.
+  private async loadRows(dataSet: DataSet): Promise<void> {
     const loaded = await DataSetUtils.loadData(dataSet)
-    if (loaded === dataSet && loaded === this.dataSet) return
-    this.restoringConfiguration = loaded !== dataSet
+    if (loaded === dataSet || this.dataSet !== dataSet) return
+    this.restoringConfiguration = true
     try {
-      if (loaded !== dataSet) {
-        this.availableDataSets = this.availableDataSets.map((entry) => (entry === dataSet ? loaded : entry))
-      }
+      this.availableDataSets = this.availableDataSets.map((entry) => (entry === dataSet ? loaded : entry))
       this.dataSet = loaded
     } finally {
       this.restoringConfiguration = false
@@ -511,6 +519,7 @@ export class WebwriterNeuralNetwork extends LitElementWw {
     } finally {
       this.restoringConfiguration = false
     }
+    void this.loadRows(this.dataSet)
   }
 
   /**

@@ -2,7 +2,8 @@
 import "mocha/mocha.js";
 import { assert } from "chai";
 import { getMochaConfig } from "@webwriter/build/test";
-import { block, canvasOf, drawn, drawnPath, expected, fitted, frames, holdLayer, item, mountWidget, moveLayer, saved, select, sceneOf, tap, unmount, until } from "./helpers";
+import snippet from "../snippets/Pima-Indians-Diabetes.html";
+import { block, canvasOf, drawn, drawnPath, expected, fitted, frames, holdLayer, item, mountMarkup, mountWidget, moveLayer, saved, select, sceneOf, tap, unmount, until } from "./helpers";
 
 mocha.setup(getMochaConfig());
 
@@ -114,6 +115,23 @@ for (const edit of [false, true]) {
       ok(drawn(widget).edges === expected(widget).edges, "edges of the removed layer are still drawn");
       ok(!widget.selected.layer, "the removed layer is still selected");
       await until(() => saved(widget).layerConfs.every((conf: any) => conf.layerId !== 2), "the block to follow");
+    });
+
+    it("Ctrl+K duplicates the selected layer only where layers may be added", async function () {
+      for (const allowed of [true, false]) {
+        const markup = snippet.replace(/\s*editable=""/, "").replace('"mayAddAndRemoveLayers":true', `"mayAddAndRemoveLayers":${allowed}`);
+        const widget = mountMarkup(markup, { edit });
+        await until(() => widget.layerConfs?.length > 0 && drawn(widget).layers === widget.layerConfs.length, "the layers");
+        select(widget, "layer-2");
+        await until(() => widget.selected.layer === "2", "the selection");
+        const before = widget.layerConfs.length;
+        window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyK", ctrlKey: true, bubbles: true }));
+        if (allowed) await until(() => widget.layerConfs.length === before + 1, "the duplicate");
+        else {
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          ok(widget.layerConfs.length === before, "a layer was duplicated although mayAddAndRemoveLayers is false");
+        }
+      }
     });
 
     it("the plain wheel zooms about the pointer", async function () {
