@@ -1,6 +1,7 @@
 /// <reference types="mocha" />
 import "mocha/mocha.js";
 import { assert } from "chai";
+import { clearCharts, renderHistory, renderScatter } from "../src/components/charts";
 import { getMochaConfig } from "@webwriter/build/test";
 import snippet from "../snippets/Pima-Indians-Diabetes.html";
 import { block, canvasOf, drawn, drawnPath, expected, fitted, frames, holdLayer, item, mountMarkup, mountWidget, moveLayer, saved, select, sceneOf, tap, unmount, until } from "./helpers";
@@ -8,6 +9,30 @@ import { block, canvasOf, drawn, drawnPath, expected, fitted, frames, holdLayer,
 mocha.setup(getMochaConfig());
 
 const ok = (condition: unknown, message: string) => assert.isTrue(!!condition, message);
+
+describe("plotted values", function () {
+  it("labels the scatter plot and keeps just one synchronized table per metric", function () {
+    const target = document.body.appendChild(document.createElement("div"));
+    try {
+      renderScatter(target, [{x: 2, y: 0}, {x: 3, y: 1}], "Age", "Label", "Data set");
+      const table = () => target.querySelector("table")!;
+      assert.include(target.querySelector("canvas")!.getAttribute("aria-label")!, "Age");
+      assert.equal(table().tHead!.rows[0].cells[1].textContent, "Label");
+      assert.equal(table().tBodies[0].rows[0].cells[1].textContent, "0");
+      clearCharts(target);
+      const history = [{loss: 2, val_loss: 3}];
+      renderHistory(target, history, ["loss", "val_loss"], "Epoch");
+      history.push({loss: 1, val_loss: 1.5});
+      renderHistory(target, history, ["loss", "val_loss"], "Epoche");
+      assert.lengthOf(target.querySelectorAll("table"), 1);
+      assert.equal(table().caption!.textContent, "loss");
+      assert.equal(table().tHead!.rows[0].cells[0].textContent, "Epoche");
+      assert.equal(table().tBodies[0].rows[1].cells[2].textContent, "1.5");
+      clearCharts(target);
+      assert.isNull(target.querySelector("table"));
+    } finally { clearCharts(target); target.remove(); }
+  });
+});
 
 for (const edit of [false, true]) {
   describe(`<webwriter-neural-network> canvas (${edit ? "edit" : "read"} mode)`, function () {
@@ -64,8 +89,10 @@ for (const edit of [false, true]) {
     it("dragging a neuron moves its layer in one transaction and saves the position", async function () {
       const widget = await mountWidget({ edit });
       await fitted(widget);
-      const log: string[] = [];
-      for (const type of ["ww-transactionstart", "ww-transactionend"]) widget.addEventListener(type, () => log.push(type));
+      const signals: AbortSignal[] = [];
+      widget.addEventListener("ww-transaction", (event: Event) => {
+        signals.push((event as CustomEvent<{ signal: AbortSignal }>).detail.signal);
+      });
       const before = { ...widget.layerConfs.find((conf: any) => conf.layerId === 1).pos };
       const scale = canvasOf(widget).viewport.scale;
       await moveLayer(widget, "1", 60, -40);
@@ -74,7 +101,7 @@ for (const edit of [false, true]) {
       await until(() => JSON.stringify(saved(widget).layerConfs.find((conf: any) => conf.layerId === 1).pos) === JSON.stringify(after), "the block to hold the new position");
       await until(() => item(widget, "layer-1").getAttribute("x") === String(after.x), "the layer to be drawn at the new position");
       ok(widget.selected.layer === "1", "dragging a neuron did not select its layer");
-      ok(log.includes("ww-transactionstart") && log.at(-1) === "ww-transactionend", `no complete transaction: ${log.join()}`);
+      ok(signals.length > 0 && signals.every(signal => signal.aborted), "every undo step finished");
       const other = widget.layerConfs.find((conf: any) => conf.layerId === 2).pos;
       ok(other.x === saved(widget).layerConfs.find((conf: any) => conf.layerId === 2).pos.x, "another layer changed");
     });

@@ -170,7 +170,7 @@ export class ModelController implements ReactiveController {
         this.host.trainMetricsContainer,
         this.host.modelConf.history,
         ['loss', 'val_loss', 'val_acc', ...this.host.modelConf.metrics],
-        'Epoch'
+        this.host.msg('Epoch')
       )
 
 
@@ -201,11 +201,11 @@ export class ModelController implements ReactiveController {
                   ...this.host.modelConf,
                 }
                 renderHistory(
-        this.host.trainMetricsContainer,
-        this.host.modelConf.history,
-        ['loss', 'val_loss', 'val_acc', ...this.host.modelConf.metrics,],
-        'Epoch'
-      )
+                  this.host.trainMetricsContainer,
+                  this.host.modelConf.history,
+                  ['loss', 'val_loss', 'val_acc', ...this.host.modelConf.metrics],
+                  this.host.msg('Epoch')
+                )
               },
             },
           ],

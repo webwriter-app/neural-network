@@ -298,15 +298,7 @@
       "sw": "Mtandao wa neva",
       "ha": "Cibiyar Neuron",
       "af": "Neurale netwerk"
-    },
-    "importFormats": [
-      ".csv",
-      ".json"
-    ],
-    "exportFormats": [
-      "text/csv",
-      "application/json"
-    ]
+    }
   },
   "./snippets/Pima-Indians-Diabetes": {
     "label": {

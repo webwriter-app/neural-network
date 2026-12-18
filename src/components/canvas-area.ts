@@ -167,17 +167,17 @@ export class CCanvasArea extends LitElementWw {
       <div id="canvasActions">
         <sl-tooltip content=${this.msg('Toggle Menu')}>
           <sl-button @click="${(_e: MouseEvent) => this.handleSideMenu()}" circle>
-            <sl-icon src=${IconList}></sl-icon>
+            <sl-icon label=${this.msg('Toggle Menu')} src=${IconList}></sl-icon>
           </sl-button>
         </sl-tooltip>
         <sl-tooltip content=${this.msg('Zoom in')}>
           <sl-button @click="${(_e: MouseEvent) => this.zoomInCanvas()}" circle>
-            <sl-icon src=${IconZoomIn}></sl-icon>
+            <sl-icon label=${this.msg('Zoom in')} src=${IconZoomIn}></sl-icon>
           </sl-button>
         </sl-tooltip>
         <sl-tooltip content=${this.msg('Zoom to network')}>
           <sl-button @click="${(_e: MouseEvent) => this.centerCanvas()}" circle>
-            <sl-icon src=${IconArrowsCollapse}></sl-icon>
+            <sl-icon label=${this.msg('Zoom to network')} src=${IconArrowsCollapse}></sl-icon>
           </sl-button>
         </sl-tooltip>
         <sl-tooltip content=${this.msg('Zoom out')}>
@@ -185,12 +185,12 @@ export class CCanvasArea extends LitElementWw {
             @click="${(_e: MouseEvent) => this.zoomOutCanvas()}"
             circle
           >
-            <sl-icon src=${IconZoomOut}></sl-icon>
+            <sl-icon label=${this.msg('Zoom out')} src=${IconZoomOut}></sl-icon>
           </sl-button>
         </sl-tooltip>
         <sl-tooltip content=${this.fullscreen ? this.msg('Exit Fullscreen') : this.msg('Fullscreen')}>
           <sl-button @click="${(_e: MouseEvent) => this.handleFullscreenToggle()}" circle>
-            <sl-icon src=${this.fullscreen ? IconFullscreenMinimize : IconFullscreenMaximize}></sl-icon>
+            <sl-icon label=${this.fullscreen ? this.msg('Exit Fullscreen') : this.msg('Fullscreen')} src=${this.fullscreen ? IconFullscreenMinimize : IconFullscreenMaximize}></sl-icon>
           </sl-button>
         </sl-tooltip>
       </div>
