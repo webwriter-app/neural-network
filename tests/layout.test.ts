@@ -36,6 +36,23 @@ describe("<webwriter-neural-network> layout, touch and theme", function () {
     }
   });
 
+  it("keeps the authored width within both the document theme and the container", async function () {
+    const widget = await mountAt(768, "--ww-prose-max: 810px");
+    const parent = widget.parentElement as HTMLElement;
+    const theme = document.createElement("style");
+    theme.textContent = "webwriter-neural-network { max-inline-size: var(--ww-widget-max, var(--ww-prose-max, 45rem)); }";
+    parent.append(theme);
+    for (const width of [768, 300, 900]) {
+      parent.style.width = width + "px";
+      await frames();
+      assert.equal(widget.getBoundingClientRect().width, Math.min(800, width));
+      assert.isAtMost(parent.scrollWidth, parent.clientWidth);
+    }
+    parent.style.setProperty("--ww-prose-max", "450px");
+    await frames();
+    assert.equal(widget.getBoundingClientRect().width, 450, "a narrower theme still limits the widget");
+  });
+
   it("the menu moves below the canvas in a narrow container", async function () {
     const narrow = await mountAt(320);
     narrow.shadowRoot.querySelector("canvas-area").dispatchEvent(new CustomEvent("open-panel", { detail: "train", bubbles: true, composed: true }));

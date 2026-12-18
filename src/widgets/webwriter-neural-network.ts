@@ -1,4 +1,3 @@
-import type { MsgFn } from "@lit/localize";
 import { localizer } from '@webwriter/lit/localize'
 import { jsonData } from '@webwriter/lit/data'
 import { sourceLocale, targetLocales } from "../../localization/generated/locale-codes.js";
@@ -108,22 +107,14 @@ export class WebwriterNeuralNetwork extends LitElementWw {
     "c-network": CNetwork
   }
 
-  static convertFrom = { '.csv': 'importCsv', '.json': 'importJson' }
-  static convertTo = { 'text/csv': 'exportCsv', 'application/json': 'exportJson' }
-
-  static options = {
-    editable: { type: Boolean, label: (widget: {msg: MsgFn}) => widget.msg("Allow editing") },
-  }
-
-  static signals = {
-    /**
-     * The training history: column `epoch`, then the metrics that training logs (`loss` and `val_loss`,
-     * for classification also `acc` and `val_acc`), one row per finished epoch. Empty before training and
-     * after a reload, since a trained model is not saved.
-     */
-    history: { shape: 'table', label: { _: 'Training history' } },
-    /** The training loss of the last finished epoch, or null before training. */
-    loss: { shape: 'number', label: { _: 'Loss' } },
+  get options() {
+    return {
+      editable: { type: "checkbox" as const, label: this.msg("Allow editing") },
+      importCsv: { type: "file" as const, accept: ".csv", label: { _: "Import CSV", de: "CSV importieren" } },
+      importJson: { type: "file" as const, accept: ".json", label: { _: "Import JSON", de: "JSON importieren" } },
+      exportCsv: { type: "button" as const, label: { _: "Export CSV", de: "CSV exportieren" } },
+      exportJson: { type: "button" as const, label: { _: "Export JSON", de: "JSON exportieren" } },
+    }
   }
 
   /** Declares reactive properties and attribute reflection. */
@@ -171,14 +162,19 @@ export class WebwriterNeuralNetwork extends LitElementWw {
   #history = signal<Table>(historyTable([]))
   #historySource: unknown
 
-  /** The published signals, as `static signals` describes them. */
-  signals = {
-    history: computed(() => this.#history.get()),
-    loss: computed(() => {
+  readonly signals = {
+    /**
+     * The training history: column `epoch`, then the metrics that training logs (`loss` and `val_loss`,
+     * for classification also `acc` and `val_acc`), one row per finished epoch. Empty before training and
+     * after a reload, since a trained model is not saved.
+     */
+    history: { signal: computed(() => this.#history.get()), shape: 'table', label: { _: 'Training history' } },
+    /** The training loss of the last finished epoch, or null before training. */
+    loss: { signal: computed(() => {
       const { columns, rows } = this.#history.get()
       const at = columns.indexOf('loss')
       return rows.length && at > 0 ? (rows[rows.length - 1][at] as number | null) : null
-    }),
+    }), shape: 'number', label: { _: 'Loss' } },
   }
 
   // CONTROLLERS - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -461,9 +457,9 @@ export class WebwriterNeuralNetwork extends LitElementWw {
   // FILES - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
   /** Reads a CSV file (features, then the label column) as a new data set; resolves to a function that adds and selects it. */
-  importCsv(file: File) { return this.configurationController.prepareCsvFile(file) }
+  importCsv([file]: File[]) { return this.configurationController.prepareCsvFile(file) }
   /** Reads an exported `.json` configuration (`version: 1`; `weights` are ignored); resolves to a function that replaces the network and data sets. */
-  importJson(file: File) { return this.configurationController.prepareConfigFile(file) }
+  importJson([file]: File[]) { return this.configurationController.prepareConfigFile(file) }
   /** Resolves to a CSV file of the active data set, with a header row and the label last. */
   exportCsv() { return this.configurationController.exportCsvFile() }
   /** Resolves to a JSON file of the configuration (`version: 1`) and, once trained, the weights and biases under `weights`. */

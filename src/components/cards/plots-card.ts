@@ -29,13 +29,14 @@ export class PlotsCard extends LitElementWw {
 
   // METHODS - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
   // the chart is drawn again only when its input changed, not on every update
-  private plotted?: { area: HTMLElement; featureKey: string; dataSet: DataSet }
+  private plotted?: { area: HTMLElement; featureKey: string; dataSet: DataSet; series: string }
 
   protected updated(): void {
     if (!this._plotArea || !this.dataSet || !this.featureKey) return
+    const series = this.msg('Data set')
     const last = this.plotted
-    if (last?.area === this._plotArea && last.featureKey === this.featureKey && last.dataSet === this.dataSet) return
-    this.plotted = { area: this._plotArea, featureKey: this.featureKey, dataSet: this.dataSet }
+    if (last?.area === this._plotArea && last.featureKey === this.featureKey && last.dataSet === this.dataSet && last.series === series) return
+    this.plotted = { area: this._plotArea, featureKey: this.featureKey, dataSet: this.dataSet, series }
     const featureIndex: number = this.dataSet.featureDescs.findIndex(
       (featureDesc: FeatureDesc) => featureDesc.key == this.featureKey
     )
@@ -43,7 +44,7 @@ export class PlotsCard extends LitElementWw {
       x: data.features[featureIndex],
       y: data.label,
     }))
-    renderScatter(this._plotArea, points, this.featureKey, this.dataSet.labelDesc.key, 'Data set')
+    renderScatter(this._plotArea, points, this.featureKey, this.dataSet.labelDesc.key, series)
   }
 
   disconnectedCallback(): void {

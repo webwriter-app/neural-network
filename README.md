@@ -1,6 +1,6 @@
 <!-- webwriter:metadata:start -->
-# Neural Network (`@webwriter/neural-network@2.2.0`)
-[License: MIT](LICENSE) · Version 2.2.0 · `npm install @webwriter/neural-network`
+# Neural Network (`@webwriter/neural-network@2.3.0`)
+[License: MIT](LICENSE) · Version 2.3.0 · `npm install @webwriter/neural-network`
 
 Visualize feed-forward neural networks with custom datasets, training, and prediction.
 <!-- webwriter:metadata:end -->
@@ -641,7 +641,6 @@ learners build from the Start panel. A trained model is not saved.
 - `loss` (number): The training loss of the last finished epoch, or null before training.
 
 **Properties:**
-- `signals`: The published signals, as `static signals` describes them.
 - `setupStatus`: Runtime state: whether the canvas is ready and the widget is still loading. Not saved.
 - `settings`: The `settings` key of the data block: what learners may see and change. Assign a new object to change it.
 - `qAndA`: The `qAndA` key of the data block: the entries of the Help panel.
@@ -673,18 +672,18 @@ learners build from the Start panel. A trained model is not saved.
 - `--sl-color-neutral-50`: Divider color (forwarded from Shoelace).
 
 **Methods:**
-- `importCsv(file)`: Reads a CSV file (features, then the label column) as a new data set; resolves to a function that adds and selects it.
-- `importJson(file)`: Reads an exported `.json` configuration (`version: 1`; `weights` are ignored); resolves to a function that replaces the network and data sets.
+- `importCsv([file])`: Reads a CSV file (features, then the label column) as a new data set; resolves to a function that adds and selects it.
+- `importJson([file])`: Reads an exported `.json` configuration (`version: 1`; `weights` are ignored); resolves to a function that replaces the network and data sets.
 - `exportCsv()`: Resolves to a CSV file of the active data set, with a header row and the label last.
 - `exportJson()`: Resolves to a JSON file of the configuration (`version: 1`) and, once trained, the weights and biases under `weights`.
 
-**Editing config:** `label: Neural Network` · `importFormats: .csv, .json` · `exportFormats: text/csv, application/json`
+**Editing config:** `label: Neural Network`
 
 ## Examples
 Markup from the package's snippets: the most complete example of each widget variant, and one from each snippet. `…` marks a data URL shortened to its media type. Copy the structure and attribute encoding, then replace the content.
 
 <details>
-<summary>Pima-Indians-Diabetes: <code>&lt;webwriter-neural-network&gt;</code></summary>
+<summary>Pima Diabetes Dataset: <code>&lt;webwriter-neural-network&gt;</code></summary>
 
 ```html
 <webwriter-neural-network id="ww-04da6a75-cefc-47e3-b229-39934404cb4f" style="width: 800px; height: 600px" editable=""><script type="application/json" slot="data">{"settings":{"mayImport":true,"showDefaultConfs":true,"mayExport":true,"allowDenseLayers":true,"mayAddAndRemoveLayers":true,"mayEditLayers":true,"maySelectDataOnInputLayer":true,"mayChangeNeurons":true,"mayChangeActivationFunction":true,"mayChangeLayerConnections":true,"maySelectDataSet":true,"mayManageDataSets":true,"showPlots":true,"mayEditHyperparameters":true,"mayEditBatchSize":true,"mayEditLearningRate":true,"mayEditDropoutRate":true},"layerConfs":[{"HTML_TAG":"input-layer","LAYER_TYPE":"Input","LAYER_NAME":"Input layer","activation":{"name":"None","tfName":null,"description":"No additional function is applied.","range":"(-∞,∞)"},"pos":{"x":1632,"y":1527},"firstSpawn":false,"layerId":1,"featureKeys":["PREG","GLUC","BLOOD","SKIN","INS","BMI","PEDI","AGE"]},{"HTML_TAG":"dense-layer","LAYER_TYPE":"Dense","LAYER_NAME":"Dense layer","units":12,"activation":{"name":"ReLu","tfName":"relu","description":"Negative values are rounded up to zero.","range":"[0,∞)"},"pos":{"x":1634,"y":1108},"firstSpawn":false,"layerId":2},{"HTML_TAG":"output-layer","LAYER_TYPE":"Output","LAYER_NAME":"Output layer","activation":{"name":"Softmax","tfName":"softmax","description":"Create a probability distribution such that the output values of all neurons in this layer add up to one.","range":"(0,1)"},"pos":{"x":1629,"y":279},"firstSpawn":false,"layerId":3,"labelDesc":{"key":"DIA","description":"Diabetes","classes":[{"id":0,"description":"No"},{"id":1,"description":"Yes"}]}},{"HTML_TAG":"dense-layer","LAYER_TYPE":"Dense","LAYER_NAME":"Dense layer","units":8,"activation":{"name":"ReLu","tfName":"relu","description":"Negative values are rounded up to zero.","range":"[0,∞)"},"pos":{"x":1601,"y":688},"firstSpawn":false,"layerId":4}],"layerConnectionConfs":[{"sourceLayerId":4,"targetLayerId":3},{"sourceLayerId":2,"targetLayerId":4},{"sourceLayerId":1,"targetLayerId":2}],"dataSet":{"name":"Pima Indians Diabetes","description":"The Pima Indians Diabetes data set involves predicting the onset of diabetes within 5 years in Pima Indians given medical details. It is a binary (2-class) classification problem. The number of observations for each class is not balanced. There are 768 observations with 8 input variables and 1 output variable. Missing values are believed to be encoded with zero values.","type":"classification","featureDescs":[{"key":"PREG","description":"Number of times pregnant"},{"key":"GLUC","description":"Plasma glucose concentration a 2 hours in an oral glucose tolerance test."},{"key":"BLOOD","description":"Diastolic blood pressure (mm Hg)"},{"key":"SKIN","description":"Triceps skinfold thickness (mm)"},{"key":"INS","description":"2-Hour serum insulin (mu U/ml)"},{"key":"BMI","description":"Body mass index (weight in kg/(height in m)^2)"},{"key":"PEDI","description":"Diabetes pedigree function"},{"key":"AGE","description":"Age (years)"}],"labelDesc":{"key":"DIA","description":"Diabetes","classes":[{"id":0,"description":"No"},{"id":1,"description":"Yes"}]},"data":[]},"trainOptions":{"learningRate":"0.001","dropoutRate":"0","batchSize":"32","lossFunction":"meanSquaredError","optimizer":"sgd"}}</script></webwriter-neural-network>
@@ -693,7 +692,7 @@ Markup from the package's snippets: the most complete example of each widget var
 </details>
 
 <details>
-<summary>Boston-House-Pricing: <code>&lt;webwriter-neural-network&gt;</code></summary>
+<summary>Boston Housing Prices: <code>&lt;webwriter-neural-network&gt;</code></summary>
 
 ```html
 <webwriter-neural-network id="ww-17cc0ca4-da2a-4553-83c6-ec968f821f57" style="width: 800px; height: 600px" editable=""><script type="application/json" slot="data">{"settings":{"mayImport":true,"showDefaultConfs":true,"mayExport":true,"allowDenseLayers":true,"mayAddAndRemoveLayers":true,"mayEditLayers":true,"maySelectDataOnInputLayer":true,"mayChangeNeurons":true,"mayChangeActivationFunction":true,"mayChangeLayerConnections":true,"maySelectDataSet":true,"mayManageDataSets":true,"showPlots":true,"mayEditHyperparameters":true,"mayEditBatchSize":true,"mayEditLearningRate":true,"mayEditDropoutRate":true},"layerConfs":[{"HTML_TAG":"input-layer","LAYER_TYPE":"Input","LAYER_NAME":"Input layer","activation":{"name":"None","tfName":null,"description":"No additional function is applied.","range":"(-∞,∞)"},"pos":{"x":1632,"y":1527},"firstSpawn":false,"layerId":1,"featureKeys":["CRIM","ZN","INDUS","CHAS","NOX","RM","AGE","DIS","RAD","TAX","PTRATIO","B","LSTAT"]},{"HTML_TAG":"dense-layer","LAYER_TYPE":"Dense","LAYER_NAME":"Dense layer","units":12,"activation":{"name":"ReLu","tfName":"relu","description":"Negative values are rounded up to zero.","range":"[0,∞)"},"pos":{"x":1634,"y":1108},"firstSpawn":false,"layerId":2},{"HTML_TAG":"output-layer","LAYER_TYPE":"Output","LAYER_NAME":"Output layer","activation":{"name":"None","tfName":null,"description":"No additional function is applied.","range":"(-∞,∞)"},"pos":{"x":1629,"y":279},"firstSpawn":false,"layerId":3,"labelDesc":{"key":"MEDV","description":"Median value of owner-occupied homes in $1000s"}},{"HTML_TAG":"dense-layer","LAYER_TYPE":"Dense","LAYER_NAME":"Dense layer","units":8,"activation":{"name":"ReLu","fullName":"Rectified linear unit","tfName":"relu","description":"Negative values are rounded up to zero.","range":"[0,∞)"},"pos":{"x":1601,"y":688},"firstSpawn":false,"layerId":4}],"layerConnectionConfs":[{"sourceLayerId":4,"targetLayerId":3},{"sourceLayerId":2,"targetLayerId":4},{"sourceLayerId":1,"targetLayerId":2}],"dataSet":{"name":"Boston House Pricing","description":"The Boston House Price data set involves the prediction of a house price in thousands of dollars given details of the house and its neighborhood.","type":"regression","featureDescs":[{"key":"CRIM","description":"Per capita crime rate by town"},{"key":"ZN","description":"Proportion of residential land zoned for lots over 25,000 sq.ft."},{"key":"INDUS","description":"Proportion of nonretail business acres per town"},{"key":"CHAS","description":"Charles River dummy variable (= 1 if tract bounds river; 0 otherwise)"},{"key":"NOX","description":"Nitric oxides concentration (parts per 10 million)"},{"key":"RM","description":"Average number of rooms per dwelling"},{"key":"AGE","description":"Proportion of owner-occupied units built prior to 1940"},{"key":"DIS","description":"Weighted distances to five Boston employment centers"},{"key":"RAD","description":"Index of accessibility to radial highways"},{"key":"TAX","description":"Full-value property-tax rate per $10,000"},{"key":"PTRATIO","description":"Pupil-teacher ratio by town"},{"key":"B","description":"1000(Bk – 0.63)^2 where Bk is the proportion of blacks by town"},{"key":"LSTAT","description":"% lower status of the population"}],"labelDesc":{"key":"MEDV","description":"Median value of owner-occupied homes in $1000s"},"data":[]},"trainOptions":{"learningRate":"0.01","dropoutRate":"0","batchSize":"32","lossFunction":"meanSquaredError","optimizer":"sgd"}}</script></webwriter-neural-network>
@@ -702,10 +701,10 @@ Markup from the package's snippets: the most complete example of each widget var
 </details>
 
 ## Snippets
-Examples and templates that WebWriter inserts as they are: Pima-Indians-Diabetes (`@webwriter/neural-network/snippets/Pima-Indians-Diabetes.html`), Boston-House-Pricing (`@webwriter/neural-network/snippets/Boston-House-Pricing.html`).
+Examples and templates that WebWriter inserts as they are: Pima Diabetes Dataset (`@webwriter/neural-network/snippets/Pima-Indians-Diabetes.html`), Boston Housing Prices (`@webwriter/neural-network/snippets/Boston-House-Pricing.html`).
 
 *Attributes configure a widget in HTML; properties, methods and events are its JavaScript API. Signals are values a widget publishes; a widget with an id publishes them as `#id[signal]`, which another widget's effect attribute reads. Editing config describes how [WebWriter](https://webwriter.app) treats the widget.*
 <!-- webwriter:reference:end -->
 
 ---
-*Generated with @webwriter/build@1.16.0*
+*Generated with @webwriter/build@2.0.0*

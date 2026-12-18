@@ -11,7 +11,7 @@ export const neuralNetworkStyles = css`
     color: var(--ww-text-color, inherit);
     font-family: var(--ww-font-family, var(--sl-font-sans));
     height: 500px;
-    min-width: 300px;
+    min-width: min(300px, 100%);
     max-width: min(100%, 2100px);
     min-height: 420px;
     container-type: inline-size;
@@ -24,6 +24,8 @@ export const neuralNetworkStyles = css`
   }
 
   :host(:not(:fullscreen):not(.ww-fullscreen)) {
+    /* Document themes set max-inline-size outside the shadow root. Keep their prose limit within the container. */
+    --ww-widget-max: min(100%, var(--ww-prose-max, 45rem));
     border: 1px solid var(--sl-color-neutral-300, #d4d4d8);
     border-radius: var(--sl-border-radius-medium, 0.375rem);
   }

@@ -1,3 +1,4 @@
+import { checkFileSize } from '@webwriter/widget/messages/shared'
 import type { ReactiveController } from 'lit'
 import { str } from '@lit/localize'
 import { listen } from './listen'
@@ -67,7 +68,8 @@ export class ConfigurationController implements ReactiveController {
     const file = await this.pickFile()
     if (!file) return // picker dismissed
     try {
-      this.importConfig(this.parseConfig(await file.text()))
+      const apply = await this.prepareConfigFile(file)
+      apply()
     } catch (err: unknown) {
       const error = err as Error
       AlertUtils.spawn({
@@ -80,12 +82,14 @@ export class ConfigurationController implements ReactiveController {
 
   /** Prepares a config file for the editor's import; the returned function applies it. */
   async prepareConfigFile(file: File): Promise<() => void> {
+    await checkFileSize(this.host, file)
     const config = this.parseConfig(await file.text())
     return () => this.importConfig(config)
   }
 
   /** Prepares a CSV file as a new data set (features first, label last); the returned function adds and selects it. */
   async prepareCsvFile(file: File): Promise<() => void> {
+    await checkFileSize(this.host, file)
     let dataSet
     try {
       dataSet = csvToDataSet(await file.text(), fileStem(file.name.replace(/\.[^.]*$/, '')))

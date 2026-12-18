@@ -59,30 +59,8 @@
             },
             {
               "kind": "field",
-              "name": "convertFrom",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ '.csv': 'importCsv', '.json': 'importJson' }"
-            },
-            {
-              "kind": "field",
-              "name": "convertTo",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ 'text/csv': 'exportCsv', 'application/json': 'exportJson' }"
-            },
-            {
-              "kind": "field",
               "name": "options",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ editable: { type: Boolean, label: (widget: {msg: MsgFn}) => widget.msg(\"Allow editing\") }, }"
+              "readonly": true
             },
             {
               "kind": "field",
@@ -94,15 +72,6 @@
               "name": "msg",
               "privacy": "public",
               "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "signals",
-              "type": {
-                "text": "object"
-              },
-              "default": "{ history: computed(() => this.#history.get()), loss: computed(() => { const { columns, rows } = this.#history.get() const at = columns.indexOf('loss') return rows.length && at > 0 ? (rows[rows.length - 1][at] as number | null) : null }), }",
-              "description": "The published signals, as `static signals` describes them."
             },
             {
               "kind": "field",
@@ -381,9 +350,9 @@
               "name": "importCsv",
               "parameters": [
                 {
-                  "name": "file",
+                  "name": "[file]",
                   "type": {
-                    "text": "File"
+                    "text": "File[]"
                   }
                 }
               ],
@@ -394,9 +363,9 @@
               "name": "importJson",
               "parameters": [
                 {
-                  "name": "file",
+                  "name": "[file]",
                   "type": {
-                    "text": "File"
+                    "text": "File[]"
                   }
                 }
               ],
